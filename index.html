@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Aset IT - Dynamic Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Gaya Toggle Switch */
+        .toggle-checkbox:checked { right: 0; border-color: #3b82f6; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #3b82f6; }
+        .toggle-checkbox { right: 0; z-index: 1; border-color: #e5e7eb; transition: all 0.3s; }
+        .toggle-label { width: 2.25rem; height: 1.25rem; background-color: #e5e7eb; border-radius: 9999px; transition: all 0.3s; }
+        .toggle-circle { width: 1rem; height: 1rem; background-color: white; border-radius: 50%; top: 0.125rem; left: 0.125rem; transition: all 0.3s; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+        .toggle-checkbox:checked ~ .toggle-circle { transform: translateX(1rem); }
+        
+        /* Custom Scrollbar */
+        .custom-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 antialiased min-h-screen">
+
+    <!-- MAIN DASHBOARD -->
+    <div class="max-w-[1600px] mx-auto p-6 space-y-8">
+        
+        <!-- SECTION 2: Tabel Utama Master Data (DINAMIS) -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden relative">
+            <div class="p-3 bg-gray-50/50 border-b border-gray-100 flex justify-between items-center">
+                <h3 class="text-sm font-bold text-gray-600 uppercase tracking-wider">Tracker Data Server</h3>
+            </div>
+            <div class="overflow-x-auto custom-scrollbar pb-4 min-h-[400px]">
+                <table class="w-full text-sm text-left whitespace-nowrap">
+                    <thead class="text-gray-500 border-b border-gray-200 bg-white" id="dynamic-thead">
+                        <!-- Header akan dirender oleh JavaScript -->
+                    </thead>
+                    <tbody class="divide-y divide-gray-100" id="dynamic-tbody">
+                        <!-- Data akan dirender oleh JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!-- SLIDE OVER PANEL (SIDE PANEL)              -->
+    <!-- ========================================== -->
+    <div id="panel-backdrop" class="fixed inset-0 bg-gray-900/40 z-40 hidden opacity-0 transition-opacity duration-300" onclick="closeSidePanel()"></div>
+    
+    <div id="side-panel" class="fixed top-0 right-0 w-full max-w-2xl h-full bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col border-l border-gray-200">
+        <div class="flex justify-end items-center px-4 py-3 gap-2 border-b border-gray-100">
+            <button onclick="promptDeleteAsset()" class="hover:bg-red-50 p-2 rounded-full transition-colors text-gray-400 hover:text-red-500" title="Hapus Aset">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            </button>
+            <button onclick="closeSidePanel()" class="hover:bg-gray-100 p-2 rounded-full transition-colors text-gray-500">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="px-8 pb-12 flex-1 overflow-y-auto custom-scrollbar" id="panel-content">
+            <!-- Judul & Ikon -->
+            <div class="mb-8 mt-2">
+                <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-800 flex items-end justify-center pb-1 relative overflow-hidden shadow-sm mb-4">
+                    <div class="flex items-end space-x-0.5 w-full h-full pt-4 px-1 absolute bottom-0">
+                        <div class="w-1/4 h-3/4 bg-indigo-900 rounded-t-sm relative"><div class="w-1 h-1 bg-yellow-300 absolute top-1 left-1"></div></div>
+                        <div class="w-2/4 h-full bg-indigo-950 rounded-t-sm relative"><div class="w-1.5 h-1.5 bg-yellow-400 absolute top-2 left-1.5 rounded-sm"></div></div>
+                        <div class="w-1/4 h-1/2 bg-purple-900 rounded-t-sm relative z-10 -ml-1"></div>
+                    </div>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800" id="panel-asset-name">Nama Aset</h1>
+            </div>
+
+            <!-- Daftar Properti Dinamis -->
+            <div class="flex flex-col space-y-3 text-sm" id="detail-properties">
+                <!-- Dirender oleh JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSTOM MODALS (Pengganti Prompt/Confirm Bawaan Browser) -->
+    <div id="modal-add-column" class="fixed inset-0 bg-gray-900/50 z-[70] hidden flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl w-96 p-6">
+            <h3 class="text-lg font-bold mb-4 text-gray-800">Tambah Kolom Baru</h3>
+            <input type="text" id="input-new-column" class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:border-blue-500 mb-4" placeholder="Nama Kolom (ex: Security Patch)" autocomplete="off">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('modal-add-column')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded font-medium transition-colors">Batal</button>
+                <button onclick="saveNewColumn()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium transition-colors">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-confirm-delete" class="fixed inset-0 bg-gray-900/50 z-[70] hidden flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl w-96 p-6">
+            <h3 class="text-lg font-bold mb-2 text-red-600">Hapus Kolom?</h3>
+            <p class="text-sm text-gray-600 mb-4">Seluruh data pada kolom ini akan terhapus secara permanen. Lanjutkan?</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('modal-confirm-delete')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded font-medium transition-colors">Batal</button>
+                <button onclick="confirmDeleteColumn()" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 font-medium transition-colors">Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Hapus Aset -->
+    <div id="modal-confirm-delete-asset" class="fixed inset-0 bg-gray-900/50 z-[70] hidden flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl w-96 p-6">
+            <h3 class="text-lg font-bold mb-2 text-red-600">Hapus Aset?</h3>
+            <p class="text-sm text-gray-600 mb-4">Aset ini beserta seluruh datanya akan terhapus. Lanjutkan?</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('modal-confirm-delete-asset')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded font-medium transition-colors">Batal</button>
+                <button onclick="confirmDeleteAsset()" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 font-medium transition-colors">Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dropdown Menu Status Universal (Tabel & Panel) -->
+    <div id="status-dropdown" class="hidden absolute z-[60] w-56 bg-white border border-gray-200 shadow-xl rounded-lg flex flex-col py-2 text-sm transition-opacity duration-200">
+        <div class="px-3 pb-2 pt-1">
+            <div class="bg-gray-100 rounded flex items-center px-2 py-1.5 border border-gray-200 focus-within:border-blue-400 focus-within:ring-1 focus-within:ring-blue-400">
+                <input type="text" id="status-input" placeholder="Empty" class="w-full bg-transparent text-gray-700 outline-none text-sm placeholder-gray-400" autocomplete="off">
+            </div>
+        </div>
+        <div class="flex flex-col py-1" id="dropdown-options">
+            <div class="status-option flex items-center px-3 py-1.5 hover:bg-gray-50 cursor-pointer" data-value="COMPLETED">
+                <span class="bg-[#93c5fd] text-[#1e3a8a] px-2 py-0.5 rounded text-xs font-bold uppercase w-auto">COMPLETED</span>
+            </div>
+            <div class="status-option flex items-center px-3 py-1.5 hover:bg-gray-50 cursor-pointer" data-value="IN PROGRESS">
+                <span class="bg-[#fef3c7] text-[#854d0e] px-2 py-0.5 rounded text-xs font-bold uppercase">IN PROGRESS</span>
+            </div>
+            <div class="status-option flex items-center px-3 py-1.5 hover:bg-gray-50 cursor-pointer" data-value="PENDING">
+                <span class="bg-[#fca5a5] text-[#991b1b] px-2 py-0.5 rounded text-xs font-bold uppercase">PENDING</span>
+            </div>
+            <div class="status-option flex items-center px-3 py-1.5 hover:bg-gray-50 cursor-pointer" data-value="N/A">
+                <span class="bg-[#bfdbfe] text-[#1e40af] px-2 py-0.5 rounded text-xs font-bold uppercase">N/A</span>
+            </div>
+            <div class="status-option flex items-center px-3 py-1.5 hover:bg-gray-50 cursor-pointer border-t border-gray-100 mt-1" data-value="">
+                <span class="text-gray-400 italic px-1 text-xs">Clear (Jadikan Empty)</span>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT: STATE MANAGEMENT & RENDERING   -->
+    <!-- ========================================== -->
+    <script>
+        // 1. STATE MANAGEMENT (Sumber Data Utama)
+        const state = {
+            // Definisi Kolom Dinamis
+            columns: [
+                { id: 'col_status', label: 'Status' },
+                { id: 'col_update', label: '*Update and Patch' },
+                { id: 'col_enc', label: 'Encryption' },
+                { id: 'col_ntp', label: 'NTP Configuration' },
+                { id: 'col_access', label: 'Access list' },
+                { id: 'col_antivirus', label: 'Antivirus' }
+            ],
+            // Data Aset (Dikosongkan agar tidak ada contoh)
+            assets: [],
+            // State Interaksi (Dropdown & Panel)
+            activePanelAssetId: null,
+            dropdown: {
+                active: false, assetId: null, columnId: null
+            }
+        };
+
+        // DOM Elements
+        const tHead = document.getElementById('dynamic-thead');
+        const tBody = document.getElementById('dynamic-tbody');
+        const panelProps = document.getElementById('detail-properties');
+        const dropdown = document.getElementById('status-dropdown');
+        const statusInput = document.getElementById('status-input');
+
+        // 2. HELPER RENDERING UI
+        function getBadgeHTML(value) {
+            if (!value || value === 'EMPTY') return `<span class="text-gray-300">Empty</span>`;
+            let classes = "px-2.5 py-0.5 rounded text-xs font-bold uppercase truncate inline-block max-w-[150px]";
+            if (value === 'COMPLETED') classes += ' bg-[#93c5fd] text-[#1e3a8a]';
+            else if (value === 'IN PROGRESS') classes += ' bg-[#fef3c7] text-[#854d0e]';
+            else if (value === 'PENDING') classes += ' bg-[#fca5a5] text-[#991b1b]';
+            else if (value === 'N/A') classes += ' bg-[#bfdbfe] text-[#1e40af]';
+            else classes += ' bg-gray-200 text-gray-700';
+            return `<span class="${classes}" title="${value}">${value}</span>`;
+        }
+
+        // 3. RENDER TABEL UTAMA
+        function renderTable() {
+            // A. Render Header
+            let headerHTML = '<tr>';
+            headerHTML += `<th class="px-6 py-4 font-medium sticky left-0 bg-white z-10 w-64 shadow-[1px_0_0_0_#f3f4f6]">Name</th>`;
+            headerHTML += `<th class="px-4 py-4 font-medium">Done</th>`;
+            
+            state.columns.forEach(col => {
+                headerHTML += `
+                    <th class="px-4 py-4 font-medium group relative min-w-[150px]">
+                        ${col.label}
+                        <button onclick="deleteColumn('${col.id}')" class="absolute top-4 right-2 text-red-400 opacity-0 group-hover:opacity-100 hover:text-red-600 transition-opacity" title="Hapus Kolom">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        </button>
+                    </th>`;
+            });
+            
+            // Tombol Add Column (+) di ujung tabel persis seperti Gambar 1
+            headerHTML += `
+                <th class="px-4 py-4 w-10 text-center align-middle">
+                    <button onclick="promptAddColumn()" class="text-gray-400 hover:text-gray-700 transition-colors text-2xl font-semibold leading-none" title="Tambah Kolom Baru">
+                        +
+                    </button>
+                </th>`;
+            headerHTML += '</tr>';
+            tHead.innerHTML = headerHTML;
+
+            // B. Render Body
+            let bodyHTML = '';
+            state.assets.forEach(asset => {
+                const bgClass = asset.isTest ? 'bg-blue-50/40' : 'bg-white hover:bg-gray-50';
+                const stickyBg = asset.isTest ? 'bg-[#f0f4f8]' : 'bg-white group-hover:bg-gray-50';
+                
+                bodyHTML += `<tr class="${bgClass} transition-colors group">`;
+                
+                // Kolom Name & Tombol Open
+                bodyHTML += `
+                    <td class="px-6 py-3 font-semibold text-gray-700 flex justify-between items-center sticky left-0 z-10 shadow-[1px_0_0_0_#f3f4f6] ${stickyBg}">
+                        <div class="flex items-center gap-2 truncate">
+                            ${asset.isTest ? '🟣 ' : ''}${asset.name}
+                        </div>
+                        <div class="flex items-center opacity-0 group-hover:opacity-100 transition-all shrink-0 ml-2 gap-1">
+                            <button onclick="promptDeleteAssetFromTable('${asset.id}')" class="text-xs bg-red-50 text-red-600 px-2 py-1.5 rounded border border-red-200 hover:bg-red-100 font-bold" title="Hapus Aset">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                            </button>
+                            <button onclick="openSidePanel('${asset.id}')" class="text-xs bg-blue-50 text-blue-600 px-2 py-1 rounded border border-blue-200 hover:bg-blue-100 transition-all font-bold">Open</button>
+                        </div>
+                    </td>`;
+                
+                // Kolom Done (Checkbox)
+                bodyHTML += `
+                    <td class="px-4 py-3">
+                        <div class="relative inline-block w-9 h-5 cursor-pointer">
+                            <input type="checkbox" ${asset.done ? 'checked' : ''} onchange="toggleDone('${asset.id}', this.checked)" class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer opacity-0"/>
+                            <label class="toggle-label block overflow-hidden pointer-events-none"></label>
+                            <div class="toggle-circle absolute pointer-events-none"></div>
+                        </div>
+                    </td>`;
+                
+                // Render Cell Status Berdasarkan Kolom
+                state.columns.forEach(col => {
+                    const value = asset.data[col.id] || '';
+                    bodyHTML += `
+                        <td class="px-4 py-3">
+                            <div onclick="openDropdown(event, '${asset.id}', '${col.id}')" class="cursor-pointer min-h-[28px] flex items-center hover:bg-gray-100 px-1 -mx-1 rounded transition-colors border border-transparent hover:border-gray-200">
+                                ${getBadgeHTML(value)}
+                            </div>
+                        </td>`;
+                });
+                
+                // Placeholder untuk kolom (+)
+                bodyHTML += `<td></td></tr>`;
+            });
+
+            // Baris Khusus untuk Tambah Aset Baru (Inline Add - Seperti Gambar 2)
+            bodyHTML += `<tr class="bg-white hover:bg-gray-50 transition-colors group">`;
+            bodyHTML += `
+                <td class="px-6 py-3 font-medium text-gray-400 flex items-center gap-2 sticky left-0 z-10 bg-white group-hover:bg-gray-50 shadow-[1px_0_0_0_#f3f4f6]">
+                    <input type="text" id="inline-add-input" placeholder="Untitled" class="bg-transparent border-none outline-none w-full text-gray-500 placeholder-gray-400 focus:ring-0" onkeydown="handleInlineAdd(event)" onblur="handleInlineAdd(event)">
+                </td>
+                <td class="px-4 py-3">
+                    <div class="relative inline-block w-9 h-5 opacity-40 cursor-not-allowed">
+                        <input type="checkbox" disabled class="absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none opacity-0"/>
+                        <label class="block overflow-hidden w-9 h-5 bg-gray-200 rounded-full"></label>
+                        <div class="absolute w-4 h-4 bg-white rounded-full top-[2px] left-[2px] shadow-sm"></div>
+                    </div>
+                </td>`;
+            state.columns.forEach(() => {
+                bodyHTML += `<td class="px-4 py-3"></td>`;
+            });
+            bodyHTML += `<td></td></tr>`;
+
+            tBody.innerHTML = bodyHTML;
+        }
+
+        // 4. RENDER SIDE PANEL
+        function renderSidePanel() {
+            if (!state.activePanelAssetId) return;
+            const asset = state.assets.find(a => a.id === state.activePanelAssetId);
+            if (!asset) return;
+
+            document.getElementById('panel-asset-name').innerText = asset.name;
+            
+            let propsHTML = '';
+            
+            // Loop kolom dinamis untuk ditampilkan di panel
+            state.columns.forEach(col => {
+                const value = asset.data[col.id] || '';
+                propsHTML += `
+                    <div class="flex items-center group">
+                        <div class="w-56 text-gray-500 shrink-0 pr-4 truncate" title="${col.label}">${col.label}</div>
+                        <div class="flex-1 cursor-pointer hover:bg-gray-100 rounded px-2 py-1.5 transition-colors border border-transparent hover:border-gray-200 min-h-[32px] flex items-center" 
+                             onclick="openDropdown(event, '${asset.id}', '${col.id}')">
+                            ${getBadgeHTML(value)}
+                        </div>
+                    </div>`;
+            });
+
+            // Tombol Tambah Properti (Kolom Baru) di dalam panel
+            propsHTML += `
+                <div class="flex items-center mt-2">
+                    <div class="w-56 shrink-0"></div>
+                    <button onclick="promptAddColumn()" class="flex items-center gap-1.5 text-gray-400 hover:text-blue-600 transition-colors text-sm font-medium py-1 px-2 -ml-2 rounded hover:bg-blue-50">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Tambah Properti
+                    </button>
+                </div>`;
+
+            // Tambahkan baris toggle 'Done' di ujung paling bawah
+            propsHTML += `
+                <div class="flex items-center mt-6 pt-6 border-t border-gray-100">
+                    <div class="w-56 text-gray-500 shrink-0 font-bold">Mark as Done</div>
+                    <div class="flex-1">
+                        <div class="relative inline-block w-9 h-5 cursor-pointer">
+                            <input type="checkbox" id="panel-toggle-done" ${asset.done ? 'checked' : ''} onchange="toggleDone('${asset.id}', this.checked)" class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer opacity-0"/>
+                            <label for="panel-toggle-done" class="toggle-label block overflow-hidden cursor-pointer"></label>
+                            <div class="toggle-circle absolute pointer-events-none"></div>
+                        </div>
+                    </div>
+                </div>`;
+
+            panelProps.innerHTML = propsHTML;
+        }
+
+        // 5. FUNGSI LOGIKA APP & MANIPULASI DATA
+        
+        function openSidePanel(assetId) {
+            state.activePanelAssetId = assetId;
+            renderSidePanel();
+            
+            const panel = document.getElementById('side-panel');
+            const backdrop = document.getElementById('panel-backdrop');
+            backdrop.classList.remove('hidden');
+            setTimeout(() => {
+                backdrop.classList.remove('opacity-0');
+                backdrop.classList.add('opacity-100');
+                panel.classList.remove('translate-x-full');
+            }, 10);
+        }
+
+        function closeSidePanel() {
+            const panel = document.getElementById('side-panel');
+            const backdrop = document.getElementById('panel-backdrop');
+            panel.classList.add('translate-x-full');
+            backdrop.classList.remove('opacity-100');
+            backdrop.classList.add('opacity-0');
+            setTimeout(() => { backdrop.classList.add('hidden'); }, 300);
+            closeDropdown();
+            state.activePanelAssetId = null;
+        }
+
+        // ==========================================
+        // LOGIKA MODAL CUSTOM (Pengganti Prompt/Confirm)
+        // ==========================================
+        let colToDelete = null;
+        let assetToDelete = null;
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function promptAddColumn() {
+            const input = document.getElementById('input-new-column');
+            input.value = '';
+            document.getElementById('modal-add-column').classList.remove('hidden');
+            setTimeout(() => input.focus(), 100);
+        }
+
+        function saveNewColumn() {
+            const name = document.getElementById('input-new-column').value;
+            if (name && name.trim() !== '') {
+                const newId = 'col_' + Date.now();
+                state.columns.push({ id: newId, label: name.trim() });
+                renderTable();
+                if (state.activePanelAssetId) renderSidePanel();
+            }
+            closeModal('modal-add-column');
+        }
+
+        function deleteColumn(colId) {
+            colToDelete = colId;
+            document.getElementById('modal-confirm-delete').classList.remove('hidden');
+        }
+
+        function confirmDeleteColumn() {
+            if (colToDelete) {
+                state.columns = state.columns.filter(c => c.id !== colToDelete);
+                state.assets.forEach(a => delete a.data[colToDelete]);
+                renderTable();
+                if (state.activePanelAssetId) renderSidePanel();
+                colToDelete = null;
+            }
+            closeModal('modal-confirm-delete');
+        }
+
+        function promptDeleteAsset() {
+            if (state.activePanelAssetId) {
+                assetToDelete = state.activePanelAssetId;
+                document.getElementById('modal-confirm-delete-asset').classList.remove('hidden');
+            }
+        }
+
+        function promptDeleteAssetFromTable(assetId) {
+            assetToDelete = assetId;
+            document.getElementById('modal-confirm-delete-asset').classList.remove('hidden');
+        }
+
+        function confirmDeleteAsset() {
+            if (assetToDelete) {
+                state.assets = state.assets.filter(a => a.id !== assetToDelete);
+                renderTable();
+                if (state.activePanelAssetId === assetToDelete) {
+                    closeSidePanel();
+                }
+                assetToDelete = null;
+            }
+            closeModal('modal-confirm-delete-asset');
+        }
+
+        // Fungsi Tambah Aset Inline (Menggantikan Modal Add Asset)
+        function handleInlineAdd(event) {
+            const name = event.target.value.trim();
+            
+            // Hanya tangkap aksi Enter atau saat input kehilangan fokus (blur)
+            if (event.type === 'keydown' && event.key !== 'Enter') return;
+            
+            if (name !== '') {
+                // Kosongkan nilai seketika untuk mencegah trigger fungsi ganda
+                event.target.value = ''; 
+                
+                state.assets.push({
+                    id: 'a_' + Date.now(),
+                    name: name,
+                    isTest: false,
+                    done: false,
+                    data: {} 
+                });
+                renderTable(); 
+                
+                // Kembalikan fokus ke input baru jika pengguna menekan Enter (untuk mengetik data beruntun)
+                if (event.type === 'keydown') {
+                    setTimeout(() => {
+                        const newInput = document.getElementById('inline-add-input');
+                        if (newInput) newInput.focus();
+                    }, 50);
+                }
+            }
+        }
+
+        // Event listener Enter agar bisa di-submit dari keyboard untuk Modal Kolom
+        document.getElementById('input-new-column').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') saveNewColumn();
+        });
+
+        function toggleDone(assetId, isDone) {
+            const asset = state.assets.find(a => a.id === assetId);
+            if (asset) asset.done = isDone;
+            renderTable();
+            if (state.activePanelAssetId === assetId) renderSidePanel();
+        }
+
+        // 6. LOGIKA DROPDOWN
+        function openDropdown(event, assetId, columnId) {
+            event.stopPropagation();
+            state.dropdown = { active: true, assetId, columnId };
+            
+            const target = event.currentTarget;
+            const asset = state.assets.find(a => a.id === assetId);
+            const currentVal = asset.data[columnId] || '';
+            
+            statusInput.value = currentVal;
+            
+            // Kalkulasi Posisi
+            const rect = target.getBoundingClientRect();
+            dropdown.style.top = `${rect.bottom + window.scrollY + 4}px`;
+            dropdown.style.left = `${rect.left + window.scrollX}px`;
+            
+            // Cegah dropdown tumpah keluar batas kanan layar
+            if(rect.left + 224 > window.innerWidth) { // 224 adalah estimasi lebar w-56
+                 dropdown.style.left = `${window.innerWidth - 240}px`;
+            }
+
+            dropdown.classList.remove('hidden');
+            setTimeout(() => statusInput.focus(), 50);
+        }
+
+        function closeDropdown() {
+            dropdown.classList.add('hidden');
+            state.dropdown.active = false;
+        }
+
+        function updateStatus(value) {
+            if (!state.dropdown.active) return;
+            const { assetId, columnId } = state.dropdown;
+            
+            // Update State Utama
+            const asset = state.assets.find(a => a.id === assetId);
+            if (asset) {
+                if (value === '') delete asset.data[columnId];
+                else asset.data[columnId] = value;
+            }
+
+            // Sync UI: Render Ulang Tabel & Panel jika sedang terbuka
+            renderTable();
+            if (state.activePanelAssetId === assetId) {
+                renderSidePanel();
+            }
+            closeDropdown();
+        }
+
+        // Event Listener untuk Dropdown Options
+        document.querySelectorAll('.status-option').forEach(opt => {
+            opt.addEventListener('click', () => {
+                updateStatus(opt.getAttribute('data-value'));
+            });
+        });
+
+        // Input Custom Status (Tekan Enter)
+        statusInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                updateStatus(statusInput.value.trim().toUpperCase());
+            }
+        });
+
+        // Tutup dropdown jika klik di luar
+        document.addEventListener('click', (e) => {
+            if (!dropdown.contains(e.target)) closeDropdown();
+        });
+
+        // Inisialisasi awal saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTable();
+        });
+
+    </script>
+</body>
+</html>
